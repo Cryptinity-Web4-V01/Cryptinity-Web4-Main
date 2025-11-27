@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>CRYPTINITY | Web4 Social OS</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;500;600;700&display=swap" rel="stylesheet">
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, doc, setDoc, updateDoc, serverTimestamp, getDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyAx2gKRag7bWvSUwHjl0PdnkbfyGh3rVtg", // Replace with your own if needed
+          authDomain: "crptinity-v01-web4.firebaseapp.com",
+          projectId: "crptinity-v01-web4",
+          storageBucket: "crptinity-v01-web4.firebasestorage.app",
+          messagingSenderId: "80770877990",
+          appId: "1:80770877990:web:096173e3daa3834bca74e7"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            window.fb = { 
+                auth: getAuth(app), 
+                db: getFirestore(app),
+                fns: { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile, collection, addDoc, query, orderBy, onSnapshot, doc, setDoc, updateDoc, serverTimestamp, getDoc } 
+            };
+        } catch(e) { console.error("Firebase Error:", e); }
+    </script>
+
+    <style>
+        :root { --neon: #39ff14; --dark: #020202; --panel: rgba(12, 12, 12, 0.95); }
+        body { font-family: 'Rajdhani', sans-serif; background-color: var(--dark); color: #e0e0e0; overflow: hidden; }
+        .brand-font { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; }
+        .glass { background: var(--panel); backdrop-filter: blur(12px); border: 1px solid rgba(57, 255, 20, 0.15); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); }
+        .glass-purple { background: rgba(120, 0, 255, 0.1); border: 1px solid rgba(138, 43, 226, 0.3); }
+        .neon-text { text-shadow: 0 0 8px rgba(57, 255, 20, 0.6); }
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .animate-pulse-slow { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+        /* Sparkline Graph Class */
+        .sparkline { stroke: #39ff14; fill: none; stroke-width: 2; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, createContext } = React;
+
+        // --- 1. HYBRID 3D LOGO (Optimized from your file) ---
+        const HybridLogo = ({ size = 200, active = true }) => {
+            const mountRef = useRef(null);
+            useEffect(() => {
+                if(!mountRef.current) return;
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+                camera.position.z = 8;
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(size, size);
+                mountRef.current.innerHTML = '';
+                mountRef.current.appendChild(renderer.domElement);
+                
+                const geometry = new THREE.TorusKnotGeometry(1.5, 0.4, 150, 8, 2, 3);
+                const blackMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+                const neonMat = new THREE.MeshBasicMaterial({ color: 0x39ff14, wireframe: true, transparent: true, opacity: 1 });
+                
+                const core = new THREE.Mesh(geometry, blackMat);
+                core.material.polygonOffset = true; core.material.polygonOffsetFactor = 1;
+                const wire = new THREE.Mesh(geometry, neonMat);
+                const group = new THREE.Group(); group.add(core); group.add(wire); scene.add(group);
+                
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    if(active) { group.rotation.y += 0.015; group.rotation.x += 0.005; }
+                    renderer.render(scene, camera);
+                };
+                animate();
+                return () => { try{renderer.dispose();}catch(e){} };
+            }, [size, active]);
+            return <div ref={mountRef} className="filter drop-shadow-[0_0_15px_rgba(57,255,20,0.5)]" />;
+        };
+
+        // --- 2. ACTIVE BOT A.I. ---
+        const AIBot = () => {
+            const [msgs, setMsgs] = useState([{r:'bot', t:"System Online. I am the Web4 Active Assistant. How can I help you navigate Cryptinity?"}]);
+            const [input, setInput] = useState("");
+            const bottomRef = useRef(null);
+
+            const send = (e) => {
+                e.preventDefault();
+                if(!input.trim()) return;
+                const userMsg = input;
+                setMsgs(prev => [...prev, {r:'user', t:userMsg}]);
+                setInput("");
+                
+                setTimeout(() => {
+                    let reply = "I am processing that data node...";
+                    const l = userMsg.toLowerCase();
+                    if(l.includes('token') || l.includes('cty')) reply = "CTY Token is the native currency of this Web4 OS. Current Pre-sale value: $0.0001.";
+                    else if(l.includes('deposit') || l.includes('money')) reply = "To deposit, navigate to the Web4 Wallet section. We support SOL, POL, and ETH networks.";
+                    else if(l.includes('music')) reply = "You can stream from our library or upload your own MP3s in the Music OS section.";
+                    else if(l.includes('hello') || l.includes('hi')) reply = "Greetings, user. The node is active.";
+                    else reply = "My neural net is still learning this command. Try asking about 'Wallet', 'Music', or 'CTY Token'.";
+                    setMsgs(prev => [...prev, {r:'bot', t:reply}]);
+                }, 1000);
+            };
+
+            useEffect(()=>{ bottomRef.current?.scrollIntoView({behavior:'smooth'}); }, [msgs]);
+
+            return (
+                <div className="h-full flex flex-col bg-black pb-24">
+                    <div className="p-4 border-b border-[#39ff14]/30 flex items-center gap-3 bg-gray-900/50">
+                        <div className="w-10 h-10 rounded-full border border-[#39ff14] flex items-center justify-center bg-black relative">
+                            <i className="fas fa-robot text-[#39ff14]"></i>
+                            <div className="absolute top-0 right-0 w-2 h-2 bg-[#39ff14] rounded-full animate-pulse"></div>
+                        </div>
+                        <div>
+                            <h3 className="text-white font-bold brand-font">ACTIVE BOT A.I.</h3>
+                            <div className="text-[10px] text-[#39ff14] uppercase tracking-widest">System Operational</div>
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                        {msgs.map((m,i) => (
+                            <div key={i} className={`flex ${m.r==='user'?'justify-end':'justify-start'}`}>
+                                <div className={`max-w-[80%] p-3 rounded-xl text-sm ${m.r==='user'?'bg-[#39ff14] text-black font-bold rounded-tr-none':'bg-gray-900 text-gray-300 border border-gray-700 rounded-tl-none'}`}>
+                                    {m.t}
+                                </div>
+                            </div>
+                        ))}
+                        <div ref={bottomRef}></div>
+                    </div>
+                    <form onSubmit={send} className="p-3 bg-black border-t border-gray-800 flex gap-2">
+                        <input value={input} onChange={e=>setInput(e.target.value)} placeholder="Command the A.I..." className="flex-1 bg-gray-900 border border-gray-700 rounded-full px-4 text-white text-sm outline-none focus:border-[#39ff14]" />
+                        <button type="submit" className="w-10 h-10 rounded-full bg-[#39ff14] text-black flex items-center justify-center hover:bg-white transition"><i className="fas fa-paper-plane"></i></button>
+                    </form>
+                </div>
+            );
+        };
+
+        // --- 3. MARKET (Live API + Graphs) ---
+        const Market = () => {
+            const [coins, setCoins] = useState([]);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                const fetchMarket = async () => {
+                    try {
+                        // Attempt to fetch from CoinGecko
+                        const res = await fetch("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=1&sparkline=true&price_change_percentage=24h");
+                        const data = await res.json();
+                        setCoins(data);
+                        setLoading(false);
+                    } catch (err) {
+                        // Fallback data if API fails
+                        console.log("API Limit, using fallback");
+                        setCoins([
+                            {id:'bitcoin', symbol:'btc', name:'Bitcoin', image:'https://assets.coingecko.com/coins/images/1/large/bitcoin.png', current_price: 95432, price_change_percentage_24h: 2.5, sparkline_in_7d:{price:[1,2,1,4,3,5,4,6,5,7]}},
+                            {id:'ethereum', symbol:'eth', name:'Ethereum', image:'https://assets.coingecko.com/coins/images/279/large/ethereum.png', current_price: 3450, price_change_percentage_24h: -1.2, sparkline_in_7d:{price:[5,4,6,5,4,3,4,3,2,1]}},
+                        ]);
+                        setLoading(false);
+                    }
+                };
+                fetchMarket();
+            }, []);
+
+            // Custom Sparkline renderer
+            const DrawGraph = ({ data, color }) => {
+                const prices = data.price || [];
+                const min = Math.min(...prices);
+                const max = Math.max(...prices);
+                const range = max - min;
+                const points = prices.map((p, i) => {
+                    const x = (i / (prices.length - 1)) * 60; 
+                    const y = 20 - ((p - min) / range) * 20; 
+                    return `${x},${y}`;
+                }).join(' ');
+                return (
+                    <svg width="60" height="20">
+                        <polyline points={points} fill="none" stroke={color} strokeWidth="2" />
+                    </svg>
+                );
+            };
+
+            return (
+                <div className="h-full bg-black pb-24 overflow-y-auto">
+                    <div className="p-5">
+                        <h2 className="text-2xl font-bold text-white brand-font mb-6">LIVE <span className="text-[#39ff14]">MARKET</span></h2>
+                        
+                        {/* CTY TOKEN OFFICIAL CARD */}
+                        <div className="glass p-4 rounded-xl border border-[#39ff14] mb-6 relative overflow-hidden">
+                            <div className="absolute -right-4 -top-4 opacity-20"><HybridLogo size={100} active={false}/></div>
+                            <div className="flex items-center gap-3 mb-2">
+                                <div className="w-8 h-8 rounded-full bg-[#39ff14] flex items-center justify-center text-black font-bold text-xs">CTY</div>
+                                <h3 className="font-bold text-white">Cryptinity</h3>
+                                <span className="bg-[#39ff14] text-black text-[9px] px-2 py-0.5 rounded font-bold">OFFICIAL</span>
+                            </div>
+                            <div className="flex justify-between items-end">
+                                <div>
+                                    <div className="text-2xl font-mono text-white">$0.0001</div>
+                                    <div className="text-xs text-[#39ff14]">+100% (Pre-Sale)</div>
+                                </div>
+                                <button className="bg-white text-black text-xs font-bold px-3 py-1.5 rounded hover:bg-[#39ff14] transition">BUY NOW</button>
+                            </div>
+                        </div>
+
+                        {/* LIVE LIST */}
+                        <div className="space-y-3">
+                            <div className="flex text-[10px] text-gray-500 uppercase px-2">
+                                <div className="flex-1">Asset</div>
+                                <div className="w-20 text-right">Price</div>
+                                <div className="w-16 text-right">24h</div>
+                                <div className="w-16 text-right">Graph</div>
+                            </div>
+                            {loading ? <div className="text-[#39ff14] text-center mt-10">Connecting to Nodes...</div> : coins.map(c => (
+                                <div key={c.id} className="glass p-3 rounded-lg flex items-center border border-gray-800">
+                                    <div className="flex-1 flex items-center gap-3">
+                                        <img src={c.image} className="w-6 h-6 rounded-full"/>
+                                        <div>
+                                            <div className="font-bold text-white text-sm uppercase">{c.symbol}</div>
+                                            <div className="text-[10px] text-gray-400">{c.name}</div>
+                                        </div>
+                                    </div>
+                                    <div className="w-20 text-right font-mono text-xs text-white">${c.current_price.toLocaleString()}</div>
+                                    <div className={`w-16 text-right font-mono text-xs ${c.price_change_percentage_24h>=0?'text-[#39ff14]':'text-red-500'}`}>
+                                        {c.price_change_percentage_24h.toFixed(2)}%
+                                    </div>
+                                    <div className="w-16 flex justify-end">
+                                        <DrawGraph data={c.sparkline_in_7d} color={c.price_change_percentage_24h>=0?'#39ff14':'#ef4444'} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 4. MUSIC OS (Library + Upload) ---
+        const MusicOS = () => {
+            const [library, setLibrary] = useState([
+                {t: "Cyberpunk City", a: "Royalty Free", src: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/Tours/Enthusiast/Tours_-_01_-_Enthusiast.mp3"},
+                {t: "Night Runner", a: "Web4 Beats", src: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/ccCommunity/Chad_Crouch/Arps/Chad_Crouch_-_Elisions.mp3"},
+            ]);
+            const [current, setCurrent] = useState(null);
+            const audioRef = useRef(new Audio());
+            const [isPlaying, setIsPlaying] = useState(false);
+
+            const play = (track) => {
+                if(current === track && isPlaying) {
+                    audioRef.current.pause();
+                    setIsPlaying(false);
+                } else {
+                    audioRef.current.src = track.src;
+                    audioRef.current.play();
+                    setCurrent(track);
+                    setIsPlaying(true);
+                }
+            };
+
+            const handleUpload = (e) => {
+                const file = e.target.files[0];
+                if(file) {
+                    const url = URL.createObjectURL(file);
+                    const newTrack = { t: file.name.replace('.mp3',''), a: "My Upload", src: url, isLocal: true };
+                    setLibrary(prev => [newTrack, ...prev]);
+                }
+            };
+
+            return (
+                <div className="h-full bg-black pb-24 relative">
+                    {/* Visualizer BG */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-20 pointer-events-none">
+                        <div className="flex gap-1 items-end h-32">
+                            {[...Array(10)].map((_,i) => <div key={i} className="w-4 bg-[#39ff14] animate-pulse-slow" style={{height:`${Math.random()*100}%`, animationDelay:`${i*0.1}s`}}></div>)}
+                        </div>
+                    </div>
+
+                    <div className="p-6 relative z-10">
+                         <h2 className="text-2xl font-bold text-white brand-font mb-2">MUSIC <span className="text-[#39ff14]">OS</span></h2>
+                         <p className="text-xs text-gray-400 mb-6">Web4 Streaming & Decentralized Storage</p>
+
+                         {/* Player Card */}
+                         <div className="glass p-6 rounded-2xl border border-[#39ff14] mb-6 flex flex-col items-center">
+                            <div className={`w-32 h-32 rounded-full border-4 border-[#39ff14] flex items-center justify-center mb-4 ${isPlaying?'animate-spin':''}`} style={{animationDuration:'5s'}}>
+                                <i className="fas fa-music text-3xl text-white"></i>
+                            </div>
+                            <h3 className="text-white font-bold text-lg truncate w-full text-center">{current ? current.t : "Select a Track"}</h3>
+                            <p className="text-[#39ff14] text-xs uppercase tracking-widest mb-4">{current ? current.a : "Web4 Audio"}</p>
+                            <div className="flex gap-6 text-2xl text-white">
+                                <i className="fas fa-backward cursor-pointer hover:text-[#39ff14]"></i>
+                                <i onClick={()=>current && play(current)} className={`fas fa-${isPlaying?'pause':'play'} cursor-pointer hover:text-[#39ff14] text-4xl`}></i>
+                                <i className="fas fa-forward cursor-pointer hover:text-[#39ff14]"></i>
+                            </div>
+                         </div>
+
+                         {/* Upload Button */}
+                         <label className="block w-full glass p-3 text-center rounded-lg border border-gray-700 hover:border-[#39ff14] cursor-pointer mb-6 transition">
+                            <input type="file" accept="audio/*" className="hidden" onChange={handleUpload}/>
+                            <i className="fas fa-cloud-upload-alt text-[#39ff14] mr-2"></i>
+                            <span className="text-white font-bold text-sm">UPLOAD TO LIBRARY</span>
+                         </label>
+
+                         {/* Library */}
+                         <h3 className="text-white font-bold mb-3 border-b border-gray-800 pb-2">Library</h3>
+                         <div className="space-y-2 h-48 overflow-y-auto">
+                            {library.map((t, i) => (
+                                <div key={i} onClick={()=>play(t)} className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition ${current===t ? 'bg-[#39ff14]/20 border border-[#39ff14]' : 'bg-gray-900 hover:bg-gray-800'}`}>
+                                    <div className="flex items-center gap-3">
+                                        <div className="text-gray-500 text-xs">{i+1}</div>
+                                        <div>
+                                            <div className={`text-sm font-bold ${current===t?'text-[#39ff14]':'text-white'}`}>{t.t}</div>
+                                            <div className="text-[10px] text-gray-500">{t.a}</div>
+                                        </div>
+                                    </div>
+                                    {current===t && isPlaying && <i className="fas fa-volume-up text-[#39ff14] animate-pulse"></i>}
+                                </div>
+                            ))}
+                         </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 5. SETTINGS ---
+        const Settings = ({ user }) => {
+            return (
+                <div className="h-full bg-black p-5 pb-24 overflow-y-auto">
+                    <h2 className="text-2xl font-bold text-white brand-font mb-6">SYSTEM <span className="text-[#39ff14]">SETTINGS</span></h2>
+                    
+                    <div className="glass p-4 rounded-xl border border-gray-800 mb-4">
+                        <div className="text-[#39ff14] font-bold text-xs uppercase mb-3">Identity Node</div>
+                        <div className="flex items-center gap-3 mb-4">
+                            <img src={user.photoURL} className="w-12 h-12 rounded-full border border-gray-600"/>
+                            <div>
+                                <div className="text-white font-bold">{user.displayName}</div>
+                                <div className="text-gray-500 text-xs">{user.email}</div>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <input placeholder="Update Username" className="w-full bg-black border border-gray-700 rounded p-2 text-white text-sm outline-none focus:border-[#39ff14]"/>
+                            <button className="w-full bg-[#39ff14] text-black font-bold text-xs py-2 rounded">SAVE CHANGES</button>
+                        </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        {['Notifications', 'Privacy Mode', 'Web4 Secure Connect', 'Clear Cache'].map(s => (
+                            <div key={s} className="glass p-3 rounded-lg flex justify-between items-center border border-gray-800">
+                                <span className="text-gray-300 text-sm">{s}</span>
+                                <div className="w-10 h-5 bg-gray-700 rounded-full relative cursor-pointer"><div className="w-5 h-5 bg-white rounded-full absolute left-0"></div></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 6. WALLET (Deposit + QR) ---
+        const Wallet = () => {
+            const [net, setNet] = useState('SOL');
+            const [ext, setExt] = useState('');
+            const address = "8ZUy7hC7L6B7dN5v4NWponPJ3tSexzZAExW3aXm4iry3";
+            // Uses a public API to generate the QR code for the address dynamically
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${address}`;
+
+            return (
+                <div className="h-full bg-black p-5 pb-24 overflow-y-auto">
+                    <h2 className="text-2xl font-bold text-white brand-font mb-1">WEB4 <span className="text-[#39ff14]">WALLET</span></h2>
+                    <p className="text-[10px] text-[#39ff14] uppercase tracking-widest mb-6">"Faster than Speed of Light - Connect Now to Digital World"</p>
+
+                    {/* Balance Card */}
+                    <div className="glass-purple p-6 rounded-2xl mb-6 border-t border-[#39ff14] relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 opacity-30"><i className="fas fa-wallet text-6xl text-white"></i></div>
+                        <div className="text-gray-400 text-xs uppercase mb-1">Total Assets (Est.)</div>
+                        <div className="text-4xl text-white font-mono font-bold mb-4">$0.00 <span className="text-sm text-gray-500">USD</span></div>
+                        <div className="flex gap-2">
+                            <button className="flex-1 bg-[#39ff14] text-black font-bold py-2 rounded text-sm hover:bg-white transition">DEPOSIT</button>
+                            <button className="flex-1 bg-gray-800 text-white font-bold py-2 rounded text-sm hover:bg-gray-700 transition">SEND</button>
+                        </div>
+                    </div>
+
+                    {/* DEPOSIT SECTION */}
+                    <div className="glass p-5 rounded-xl border border-gray-700">
+                        <div className="text-center mb-4">
+                             <div className="bg-white p-2 inline-block rounded-lg mb-2">
+                                <img src={qrUrl} className="w-32 h-32" alt="Wallet QR"/>
+                             </div>
+                             <div className="text-[10px] text-gray-500 uppercase">Scan to Deposit USDT</div>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label className="text-xs text-gray-400 uppercase font-bold">Wallet Address</label>
+                                <div className="flex gap-2 mt-1">
+                                    <div className="flex-1 bg-black border border-gray-700 p-2 rounded text-[10px] text-white font-mono truncate">{address}</div>
+                                    <button onClick={()=>navigator.clipboard.writeText(address)} className="bg-gray-800 text-[#39ff14] px-3 rounded"><i className="far fa-copy"></i></button>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="text-xs text-gray-400 uppercase font-bold">Network</label>
+                                    <select value={net} onChange={e=>setNet(e.target.value)} className="w-full mt-1 bg-black border border-gray-700 text-white text-xs p-2 rounded outline-none focus:border-[#39ff14]">
+                                        <option value="SOL">Solana (SOL)</option>
+                                        <option value="ETH">Ethereum (ERC20)</option>
+                                        <option value="POL">Polygon (POL)</option>
+                                        <option value="BSC">Binance (BEP20)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="text-xs text-gray-400 uppercase font-bold">Ext. Wallet</label>
+                                    <input value={ext} onChange={e=>setExt(e.target.value)} placeholder="Ex: Binance, MetaMask" className="w-full mt-1 bg-black border border-gray-700 text-white text-xs p-2 rounded outline-none focus:border-[#39ff14]"/>
+                                </div>
+                            </div>
+                            
+                            <div className="text-center text-[10px] text-yellow-500 bg-yellow-900/20 p-2 rounded border border-yellow-900">
+                                <i className="fas fa-exclamation-triangle mr-1"></i> Minimum Deposit: 10 USDT
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 7. MAIN APP STRUCTURE ---
+        const App = () => {
+            const [user, setUser] = useState(null);
+            const [view, setView] = useState('feed');
+            const [sidebarOpen, setSidebarOpen] = useState(false);
+            const [authMode, setAuthMode] = useState('login'); // login or signup
+
+            // Auth Logic
+            useEffect(() => { 
+                const unsub = window.fb.fns.onAuthStateChanged(window.fb.auth, u => setUser(u)); 
+                return () => unsub(); 
+            }, []);
+
+            const handleAuth = async (e, type, email, pass, name) => {
+                e.preventDefault();
+                const { auth, db, fns } = window.fb;
+                try {
+                    if(type === 'login') {
+                        await fns.signInWithEmailAndPassword(auth, email, pass);
+                    } else {
+                        const u = await fns.createUserWithEmailAndPassword(auth, email, pass);
+                        await fns.updateProfile(u.user, { displayName: name, photoURL: "https://i.ibb.co/vz3qT8n/unknown-user.png" });
+                        // Strict Reset of Stats to 0
+                        await fns.setDoc(fns.doc(db, "users", u.user.uid), {
+                            displayName: name, email: email, joined: fns.serverTimestamp(),
+                            avatar: "https://i.ibb.co/vz3qT8n/unknown-user.png",
+                            followers: 0, following: 0, posts: 0,
+                            bio: "Web4 Newcomer"
+                        });
+                    }
+                } catch(err) { alert("Access Denied: " + err.message); }
+            };
+
+            // Sidebar Component
+            const Sidebar = () => (
+                <>
+                    {sidebarOpen && <div onClick={()=>setSidebarOpen(false)} className="fixed inset-0 bg-black/80 z-40 backdrop-blur-sm"></div>}
+                    <div className={`fixed top-0 left-0 h-full w-72 bg-[#050505] border-r border-[#39ff14]/20 z-50 transform transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} flex flex-col`}>
+                        <div className="p-6 flex items-center gap-3">
+                            <div className="w-8 h-8"><HybridLogo size={32} /></div>
+                            <h1 className="text-xl font-bold brand-font text-white tracking-widest">CRYPTINITY</h1>
+                        </div>
+                        <div className="flex-1 p-4 space-y-1">
+                            {[
+                                {id:'feed', l:'Social Feed', i:'home'},
+                                {id:'market', l:'Live Market', i:'chart-line'},
+                                {id:'wallet', l:'Web4 Wallet', i:'wallet'},
+                                {id:'music', l:'Music OS', i:'music'},
+                                {id:'bot', l:'Active Bot AI', i:'robot'},
+                                {id:'settings', l:'Settings', i:'cog'}
+                            ].map(m => (
+                                <button key={m.id} onClick={()=>{setView(m.id); setSidebarOpen(false);}} className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-4 transition ${view===m.id ? 'bg-[#39ff14] text-black font-bold' : 'text-gray-400 hover:text-white'}`}>
+                                    <i className={`fas fa-${m.i} w-5`}></i> {m.l}
+                                </button>
+                            ))}
+                        </div>
+                        <div className="p-4"><button onClick={()=>window.fb.fns.signOut(window.fb.auth)} className="w-full py-2 border border-red-900 text-red-500 rounded text-xs hover:bg-red-900/20 uppercase font-bold">Disconnect Node</button></div>
+                    </div>
+                </>
+            );
+
+            if(!user) return (
+                <div className="h-screen w-full bg-black flex flex-col items-center justify-center p-6 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-[radial-gradient(#39ff14_1px,transparent_1px)] [background-size:20px_20px] opacity-10"></div>
+                    <HybridLogo size={200} />
+                    <h1 className="text-4xl font-bold text-white brand-font mt-4 tracking-widest neon-text text-center">CRYPTINITY</h1>
+                    <p className="text-[#39ff14] text-[10px] tracking-[0.4em] uppercase font-bold mb-8">Web4 Hybrid OS</p>
+                    
+                    <div className="glass w-full max-w-sm p-8 rounded-2xl border-t border-[#39ff14]">
+                        <form onSubmit={(e)=>handleAuth(e, authMode, e.target.email.value, e.target.pass.value, e.target.name?.value)} className="space-y-4">
+                            {authMode==='signup' && <input name="name" required placeholder="Identity Name" className="w-full bg-black/60 border border-gray-800 rounded p-3 text-white outline-none focus:border-[#39ff14]" />}
+                            <input name="email" required type="email" placeholder="Email Node" className="w-full bg-black/60 border border-gray-800 rounded p-3 text-white outline-none focus:border-[#39ff14]" />
+                            <input name="pass" required type="password" placeholder="Passkey" className="w-full bg-black/60 border border-gray-800 rounded p-3 text-white outline-none focus:border-[#39ff14]" />
+                            <button className="w-full py-3 bg-[#39ff14] text-black font-bold brand-font rounded hover:bg-white transition shadow-[0_0_15px_rgba(57,255,20,0.4)]">
+                                {authMode==='login' ? 'INITIALIZE' : 'CREATE ID'}
+                            </button>
+                        </form>
+                        <div className="mt-4 flex justify-between text-xs">
+                             <span onClick={()=>setAuthMode(authMode==='login'?'signup':'login')} className="text-gray-400 cursor-pointer hover:text-white">
+                                {authMode==='login' ? 'Create Web4 Identity' : 'Access Existing Node'}
+                             </span>
+                             <span className="text-gray-400 cursor-pointer">Connect Wallet</span>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="h-screen bg-black flex flex-col relative max-w-md mx-auto shadow-2xl overflow-hidden border-x border-gray-900">
+                    <Sidebar />
+                    
+                    {/* Header */}
+                    <header className="h-14 flex items-center justify-between px-4 glass z-30 border-b border-[#39ff14]/20">
+                        <button onClick={()=>setSidebarOpen(true)} className="text-white text-xl hover:text-[#39ff14]"><i className="fas fa-bars"></i></button>
+                        <div className="flex items-center gap-2"><h1 className="text-lg font-bold brand-font text-white tracking-widest">{view === 'feed' ? 'CRYPTINITY' : view.toUpperCase()}</h1></div>
+                        <div className="w-8 h-8 rounded-full border border-[#39ff14] overflow-hidden"><img src={user.photoURL} className="w-full h-full object-cover"/></div>
+                    </header>
+
+                    {/* Main Viewport */}
+                    <main className="flex-1 overflow-hidden relative">
+                        {view === 'feed' && <div className="p-10 text-center text-gray-500 mt-20">Social Feed Loading... <br/><span className="text-[#39ff14] text-xs">Node Syncing</span></div>}
+                        {view === 'market' && <Market />}
+                        {view === 'music' && <MusicOS />}
+                        {view === 'wallet' && <Wallet />}
+                        {view === 'bot' && <AIBot />}
+                        {view === 'settings' && <Settings user={user} />}
+                    </main>
+
+                    {/* Bottom Nav */}
+                    <div className="h-16 bg-black border-t border-gray-900 flex justify-around items-center px-2 z-30 pb-safe">
+                        <button onClick={()=>setView('feed')} className={`p-2 ${view==='feed'?'text-[#39ff14]':'text-gray-500'}`}><i className="fas fa-home text-xl"></i></button>
+                        <button onClick={()=>setView('market')} className={`p-2 ${view==='market'?'text-[#39ff14]':'text-gray-500'}`}><i className="fas fa-chart-line text-xl"></i></button>
+                        <button onClick={()=>setView('wallet')} className="relative -top-5 bg-[#39ff14] text-black w-14 h-14 rounded-full flex items-center justify-center border-4 border-black shadow-[0_0_20px_#39ff14]"><i className="fas fa-wallet text-xl"></i></button>
+                        <button onClick={()=>setView('music')} className={`p-2 ${view==='music'?'text-[#39ff14]':'text-gray-500'}`}><i className="fas fa-music text-xl"></i></button>
+                        <button onClick={()=>setView('bot')} className={`p-2 ${view==='bot'?'text-[#39ff14]':'text-gray-500'}`}><i className="fas fa-robot text-xl"></i></button>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
